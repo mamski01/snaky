@@ -3,6 +3,19 @@ if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("Canvas not found");
 }
 
+const debugMode = true;
+
+/**
+ * Logs all provided arguments to the console if debugMode is true.
+ * @param args - Any number of values to be logged.
+ */
+function logDebug(...args: any[]) {
+  if (debugMode) {
+    // Passes ALL arguments directly to console.log
+    console.log(...args);
+  }
+}
+
 canvas.width = 800;
 canvas.height = 600;
 
@@ -24,7 +37,7 @@ if (!ctx) {
 
 document.addEventListener("keydown", (event: KeyboardEvent) => {
 
-  console.log(event.key);
+  logDebug(event.key);
   switch (event.key) {
     case "ArrowUp":
       move("ArrowUp");
@@ -70,7 +83,7 @@ function move(direction: string) {
   if (newHead!.y >= canvas.height) newHead!.y = 0;
   
   snake.body[0] = newHead!;
-  console.log("New head position:", newHead);
+  logDebug("New head position:", newHead);
   drawPlayingField();
   drawSnake();
 }
