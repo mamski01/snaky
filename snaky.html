@@ -1,15 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Snake Game</title>
     <link rel="stylesheet" href="snake-styles.css">
     <main>
-        <h1>Snake Game</h1>
+        <div class="top-menu">
+            <h1>Snake Game</h1>
+            <div id="score-board">
+                <span id="score-label">Score: </span>
+                <span id="score-value">0</span>
+            </div>
+        </div>
         <div id="game-container">
-            <canvas id="game-canvas" width="400" height="400"></canvas>
+            <canvas id="game-canvas"></canvas>
         </div>
         <script src="snake.js"></script>
     </main>
+
 </html>
