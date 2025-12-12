@@ -18,22 +18,64 @@ if (!ctx) {
     throw new Error("2D context not available");
 }
 document.addEventListener("keydown", (event) => {
+    console.log(event.key);
     switch (event.key) {
         case "ArrowUp":
+            move("ArrowUp");
+            break;
         case "ArrowDown":
+            move("ArrowDown");
+            break;
         case "ArrowLeft":
+            move("ArrowLeft");
+            break;
         case "ArrowRight":
-            event.preventDefault();
+            move("ArrowRight");
             break;
         default:
             return;
     }
+    event.preventDefault();
 });
+function move(direction) {
+    const head = snake.body[0];
+    let newHead;
+    switch (direction) {
+        case "ArrowUp":
+            newHead = { x: head.x, y: head.y - tileSize };
+            break;
+        case "ArrowDown":
+            newHead = { x: head.x, y: head.y + tileSize };
+            break;
+        case "ArrowLeft":
+            newHead = { x: head.x - tileSize, y: head.y };
+            break;
+        case "ArrowRight":
+            newHead = { x: head.x + tileSize, y: head.y };
+            break;
+    }
+    if (newHead.x < 0)
+        newHead.x = canvas.width - tileSize;
+    if (newHead.x >= canvas.width)
+        newHead.x = 0;
+    if (newHead.y < 0)
+        newHead.y = canvas.height - tileSize;
+    if (newHead.y >= canvas.height)
+        newHead.y = 0;
+    snake.body[0] = newHead;
+    console.log("New head position:", newHead);
+    drawPlayingField();
+    drawSnake();
+}
+function drawSnake() {
+    ctx.fillStyle = snake.colour;
+    for (const segment of snake.body) {
+        ctx.fillRect(segment.x, segment.y, tileSize, tileSize);
+    }
+}
 function drawPlayingField() {
     ctx.fillStyle = "black";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = snake.colour;
-    ctx.fillRect(snake.body[0].x, snake.body[0].y, tileSize, tileSize);
     ctx.strokeStyle = "gray";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -48,3 +90,4 @@ function drawPlayingField() {
     ctx.stroke();
 }
 drawPlayingField();
+drawSnake();
