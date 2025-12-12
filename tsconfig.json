@@ -7,5 +7,5 @@
     "rootDir": ".",
     "noEmitOnError": false
   },
-  "include": ["snake.ts"]
+  "files": ["./snake.ts"]
 }
