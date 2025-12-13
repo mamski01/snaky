@@ -9,6 +9,39 @@ if (!ctx) {
 }
 const scoreValue = document.getElementById("score-value");
 const difficultyValue = document.getElementById("difficulty-value");
+const startButton = document.getElementById("start-button");
+startButton.addEventListener("click", (event) => {
+    gameLoop();
+    event.preventDefault();
+    startButton.disabled = true;
+    startButton.hidden = true;
+});
+const muteButton = document.getElementById("mute-button");
+muteButton.addEventListener("click", (event) => {
+    if (backgroundMusic.muted) {
+        backgroundMusic.muted = false;
+        muteButton.textContent = "🔊";
+    }
+    else {
+        backgroundMusic.muted = true;
+        muteButton.textContent = "🔇";
+    }
+    event.preventDefault();
+});
+const volumeSlider = document.getElementById("volume-slider");
+volumeSlider.value = "50"; // Default volume at 50%
+volumeSlider.addEventListener("input", (event) => {
+    const volume = parseFloat(volumeSlider.value) / 100;
+    backgroundMusic.volume = volume;
+    event.preventDefault();
+});
+const dedSound = new Audio('./media/game-over.mp3');
+dedSound.preload = 'auto';
+const backgroundMusic = new Audio('./media/background-music.mp3');
+backgroundMusic.preload = 'auto';
+backgroundMusic.loop = true;
+backgroundMusic.playbackRate = 1.1;
+backgroundMusic.volume = 0.5;
 /**
  * Logs all provided arguments to the console if debugMode is true.
  * @param args - Any number of values to be logged.
@@ -20,12 +53,16 @@ function logDebug(...args) {
     }
 }
 const debugMode = true;
-canvas.width = 800;
-canvas.height = 600;
+var gameOver = false;
+canvas.width = 1200;
+canvas.height = 700;
 var score = 0;
 var difficulty = 1;
 var hallucinationMode = false;
 var tickRate = 20;
+var speedBoost = tickRate * 2;
+let animationTickCount = 0;
+const DED_ANIMATION_INTERVAL = 10;
 const tileSize = 20;
 const snakeInitialPosition = { x: tileSize * 2, y: tileSize * 2 };
 const biteSound = new Audio('./media/bite.mp3');
@@ -58,27 +95,70 @@ function getRandomPosition() {
     const yTiles = yRand - (yRand % tileSize);
     return { x: xTiles, y: yTiles };
 }
-// Event listener for keyboard input to control the snake's direction
-document.addEventListener("keydown", (event) => {
-    logDebug(event.key);
-    switch (event.key) {
+// Handles setting the new direction (Arrow Keys)
+function handleDirectionKeydown(event) {
+    event.preventDefault();
+    const key = event.key;
+    // Prevents direction reversal (e.g., trying to go Up when currently going Down)
+    if (isOppositeDirection(snake.direction, key)) {
+        return;
+    }
+    let newDirection = null;
+    switch (key) {
         case "ArrowUp":
-            snake.direction = MovementDirection.Up;
+            newDirection = MovementDirection.Up;
             break;
         case "ArrowDown":
-            snake.direction = MovementDirection.Down;
+            newDirection = MovementDirection.Down;
             break;
         case "ArrowLeft":
-            snake.direction = MovementDirection.Left;
+            newDirection = MovementDirection.Left;
             break;
         case "ArrowRight":
-            snake.direction = MovementDirection.Right;
+            newDirection = MovementDirection.Right;
             break;
-        default:
-            return;
     }
-    event.preventDefault();
-});
+    if (newDirection !== null) {
+        snake.direction = newDirection;
+    }
+}
+// Handles the speed boost (Space Bar)
+function handleSpeedBoostKeydown(event) {
+    // We only care about the Space key and want to skip keys handled by direction
+    if (event.code === 'Space') {
+        event.preventDefault();
+        // Set to high speed
+        tickRate = speedBoost;
+        logDebug("Speed Boost ON");
+    }
+}
+function handleSpeedBoostKeyup(event) {
+    if (event.code === 'Space') {
+        event.preventDefault();
+        // Reset to normal speed
+        tickRate = 20 + difficulty;
+        logDebug("Speed Boost OFF");
+    }
+}
+// Directional keys: Only need a single keydown event to set the next direction
+document.addEventListener("keydown", handleDirectionKeydown);
+// Speed boost: Needs a keydown to start and a keyup to stop
+document.addEventListener("keydown", handleSpeedBoostKeydown);
+document.addEventListener("keyup", handleSpeedBoostKeyup);
+// Optional: Add logging/debugging for other keys
+document.addEventListener("keydown", (event) => logDebug(event.key));
+/**
+ * Checks if the new direction is opposite to the current direction.
+ * @param currentDirection - The current movement direction of the snake.
+ * @param newDirection - The new direction input as a string (keypress event).
+ * @returns
+ */
+function isOppositeDirection(currentDirection, newDirection) {
+    return ((currentDirection === MovementDirection.Up && newDirection === "ArrowDown") ||
+        (currentDirection === MovementDirection.Down && newDirection === "ArrowUp") ||
+        (currentDirection === MovementDirection.Left && newDirection === "ArrowRight") ||
+        (currentDirection === MovementDirection.Right && newDirection === "ArrowLeft"));
+}
 /**
  *  Redraws the game world by updating the snake's position, checking for food consumption,
  *  and rendering the playing field, food, and snake.
@@ -112,6 +192,12 @@ function redrawGameWorld() {
         newHead.y = 0;
     //snake.body[0] = newHead!;
     snake.body.unshift(newHead);
+    if (snakeIsCannibal()) {
+        logDebug("Snake ate itself! Game over.");
+        gameOver = true;
+        backgroundMusic.pause();
+        snakeDedSound();
+    }
     if (snakeEatsFood()) {
         weAreWinning();
     }
@@ -133,8 +219,10 @@ function redrawGameWorld() {
 function weAreWinning() {
     logDebug("Snake ate food!");
     score++;
-    tickRate += difficulty;
-    difficulty++;
+    if (score % 5 === 0) {
+        tickRate += difficulty;
+        difficulty++;
+    }
     // Update score and difficulty display
     scoreValue.textContent = score.toString();
     difficultyValue.textContent = difficulty.toString();
@@ -202,6 +290,20 @@ function snakeEatsFood() {
     return false;
 }
 /**
+ * Checks if the snake's head collides with its own body.
+ * @returns True if the snake eats itself, false otherwise.
+ */
+function snakeIsCannibal() {
+    const head = snake.body[0];
+    for (let i = 1; i < snake.body.length; i++) {
+        const segment = snake.body[i];
+        if (head.x === segment.x && head.y === segment.y) {
+            return true;
+        }
+    }
+    return false;
+}
+/**
  * Draws the playing field grid on the canvas.
  */
 function drawPlayingField() {
@@ -221,11 +323,36 @@ function drawPlayingField() {
     ctx.stroke();
 }
 /**
+ * Animates the snake's death.
+ */
+function snakeDed() {
+    if (snake.colour === "red")
+        snake.colour = "lime";
+    else
+        snake.colour = "red";
+    snake.body.forEach(segment => {
+        ctx.fillStyle = snake.colour;
+        ctx.fillRect(segment.x, segment.y, tileSize, tileSize);
+    });
+}
+function snakeDedSound() {
+    dedSound.currentTime = 0;
+    dedSound.play();
+}
+/**
  * The main game loop that updates the game state and redraws the game world.
  */
 function gameLoop() {
     setTimeout(() => {
-        redrawGameWorld();
+        if (!gameOver)
+            redrawGameWorld();
+        else {
+            animationTickCount++;
+            if (animationTickCount >= DED_ANIMATION_INTERVAL) {
+                snakeDed();
+                animationTickCount = 0;
+            }
+        }
         requestAnimationFrame(gameLoop);
     }, 1000 / tickRate);
 }
@@ -235,4 +362,9 @@ drawSnake();
 // adding first food, will be drawn as soon as game loop starts / player start moving
 addFood();
 // the game starts!
-gameLoop();
+backgroundMusic.play()
+    .catch(error => {
+    console.error("Autoplay failed:", error);
+    // Inform the user they need to click to enable audio
+});
+//gameLoop();

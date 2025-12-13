@@ -1,10 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    font-family: 'Google Sans Code', sans-serif;
 }
 
-.html, body {
+html, body {
     height: 100%;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background-color: #1e1e1e;
@@ -14,28 +17,136 @@
 .top-menu{
     width: 100%;
     background-color: #2e2e2e;
+    display: flex; /* Use flex for centering */
+    justify-content: center;
     align-items: center;
-    position:relative;
+    padding: 10px 0;
+    position: relative;
+}
+
+h1 {
+    margin-right: 20px;
 }
 
 #game-container{
     position: relative;
     width: 100%;
-    padding-top: 100px;
+    padding-top: 50px; /* Reduced padding from 100px */
 }
 
 #game-canvas {
     background-color: #000;
     margin: 0 auto;
     border: 2px solid #f0f0f0;
-    position: relative;
-    left: 50%;
-    transform: translateX(-50%);
+    display: block; /* Use display: block with margin: 0 auto for centering */
 }
 
 #score-board {
-    font-size: 2rem;
-    position:absolute;
+    font-size: 1.5rem; /* Reduced font size to fit better */
+    position: static; /* Use static positioning since we are using flexbox now */
+    transform: none;
+    margin-left: auto;
+    padding-right: 20px;
+}
+
+#difficulty-label, #score-label {
+    margin-left: 15px;
+    font-weight: bold;
+}
+
+/* ********** NEW CONTROLS STYLES ********** */
+#controls-guide {
+    width: 80%;
+    max-width: 450px;
+    margin: 50px auto;
+    padding: 20px;
+    background-color: #2e2e2e;
+    border: 2px solid #50fa7b; /* Nice green border */
+    border-radius: 8px;
+    text-align: center;
+}
+
+#controls-guide h2 {
+    color: #50fa7b;
+    margin-bottom: 15px;
+    font-size: 1.8rem;
+}
+
+.controls-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+
+.control-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px dashed #444;
+}
+
+.key-label {
+    font-weight: bold;
+    color: #f0f0f0;
+}
+
+.key-keys {
+    font-family: monospace;
+    background-color: #444;
+    color: #fff;
+    padding: 3px 6px;
+    border-radius: 3px;
+    border: 1px solid #777;
+    box-shadow: 0 2px 0 #222;
+}
+
+.note {
+    margin-top: 20px;
+    font-size: 0.9rem;
+    color: #aaa;
+    font-style: italic;
+}
+
+/* Style for the Start Button */
+#start-button {
+    position: absolute;
+    top: 50%;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%);
+    padding: 15px 30px;
+    font-size: 1.5rem;
+    cursor: pointer;
+    background-color: #50fa7b;
+    color: #1e1e1e;
+    border: 2px solid #1e1e1e;
+    border-radius: 5px;
+    z-index: 10;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+#start-button:hover {
+    background-color: #3cb863;
+}
+
+#volume-controls {
+    position: fixed;
+    bottom: 30px;
+    left: 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: rgba(46, 46, 46, 0.8);
+    padding: 10px;
+    border-radius: 8px;
+    border: 2px solid #50fa7b;
+}
+
+#mute-button {
+    position: relative;
+    font-size: 2.5rem;
+    cursor: pointer;
+    background-color: transparent;
+    border: none;
 }
