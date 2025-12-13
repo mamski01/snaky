@@ -11,7 +11,7 @@ if (!ctx) {
 const scoreValue = document.getElementById("score-value")! as HTMLSpanElement;
 const difficultyValue = document.getElementById("difficulty-value")! as HTMLSpanElement;
 
-const debugMode = true;
+
 
 /**
  * Logs all provided arguments to the console if debugMode is true.
@@ -24,17 +24,22 @@ function logDebug(...args: any[]) {
   }
 }
 
+const debugMode = true;
+
 canvas.width = 800;
 canvas.height = 600;
 
 var score = 0;
 var difficulty = 1;
-var hallucinationMode = true;
+var hallucinationMode = false;
+var tickRate = 20;
 
-const tileSize = 5;
+const tileSize = 20;
 const snakeInitialPosition = { x: tileSize * 2, y: tileSize * 2 };
 
-var tickRate = 20;
+const biteSound = new Audio('./media/bite.mp3');
+biteSound.preload = 'auto';
+
 
 enum MovementDirection {
   Up = "Up",
@@ -44,8 +49,9 @@ enum MovementDirection {
 }
 
 interface Coord {
-  x: number;
-  y: number;
+  x: number,
+  y: number
+
 }
 
 interface Snake {
@@ -53,6 +59,14 @@ interface Snake {
   colour: string,
   direction?: MovementDirection | null,
 }
+
+interface Food {
+  position: Coord,
+  colour: string,
+}
+
+
+// The snake object representing the player's snake
 const snake: Snake = {
   body: [
     { x: snakeInitialPosition.x, y: snakeInitialPosition.y },
@@ -61,11 +75,14 @@ const snake: Snake = {
   direction: null,
 };
 
-interface Food {
-  position: Coord,
-  colour: string,
-}
+// Array to hold all food items in the game
+const apples: Food[] = [];
 
+
+/**
+ * Generates a random position on the canvas aligned to the tile size.
+ * @returns A Coord object with random x and y positions.
+ */
 function getRandomPosition(): Coord {
 
   let xRand = Math.floor(Math.random() * canvas.width);
@@ -77,13 +94,7 @@ function getRandomPosition(): Coord {
   return { x: xTiles, y: yTiles };
 }
 
-
-const apples: Food[] = [
-  { position: getRandomPosition(), colour: "red" }
-];
-
-console.log(Math.floor(Math.random() * canvas.width));
-
+// Event listener for keyboard input to control the snake's direction
 document.addEventListener("keydown", (event: KeyboardEvent) => {
 
   logDebug(event.key);
@@ -107,8 +118,11 @@ document.addEventListener("keydown", (event: KeyboardEvent) => {
   event.preventDefault();
 });
 
-
-function redrawGameWorld() {
+/**
+ *  Redraws the game world by updating the snake's position, checking for food consumption,
+ *  and rendering the playing field, food, and snake.
+ */
+function redrawGameWorld(): void {
 
   if (!snake.direction) return;
 
@@ -137,6 +151,7 @@ function redrawGameWorld() {
 
   //snake.body[0] = newHead!;
   snake.body.unshift(newHead!);
+
   if (snakeEatsFood()) { weAreWinning() }
   else {
     if (!hallucinationMode) { snake.body.pop() };
@@ -148,25 +163,41 @@ function redrawGameWorld() {
   drawSnake();
 }
 
-function weAreWinning() {
+/**
+ * Handles the event when the snake eats food.
+ * Increases score, tick rate, and difficulty, plays sound, and adds new food.
+ */
+function weAreWinning(): void {
   logDebug("Snake ate food!");
+
   score++;
   tickRate += difficulty;
   difficulty++;
 
+  // Update score and difficulty display
   scoreValue.textContent = score.toString();
   difficultyValue.textContent = difficulty.toString();
 
+  biteSound.currentTime = 0;  // rewind to start (important if played before)
+  biteSound.play();
+
+  // Add new food to the game after eating one
   addFood();
 }
 
-function drawSnake() {
+/**
+ * Draws the snake on the canvas.
+ */
+function drawSnake(): void {
   ctx.fillStyle = snake.colour;
   for (const segment of snake.body) {
     ctx.fillRect(segment.x, segment.y, tileSize, tileSize);
   }
 }
 
+/**
+ * Draws all food items on the canvas.
+ */
 function drawFood() {
   for (const segment of apples) {
     ctx.fillStyle = segment.colour;
@@ -174,7 +205,11 @@ function drawFood() {
   }
 }
 
-function addFood() {
+/**
+ * Adds a new food item at a random position on the canvas that does not collide with the snake.
+ * Does not draw the food; it will be drawn in the next game loop iteration.
+ */
+function addFood(): void {
   let newFood: Food = { position: getRandomPosition(), colour: "red" };
   while (foodCollidesWithSnake(newFood)) {
     newFood.position = getRandomPosition();
@@ -182,8 +217,12 @@ function addFood() {
   apples.push(newFood);
 }
 
-
-function foodCollidesWithSnake(food : Food) {
+/**
+ * Checks if the given food item collides with any segment of the snake.
+ * @param food - The food item to check for collision.
+ * @returns True if the food collides with the snake, false otherwise.
+ */
+function foodCollidesWithSnake(food: Food): boolean {
   for (let i = 0; i < snake.body.length; i++) {
     const segment = snake.body[i];
     if (segment.x === food.position.x && segment.y === food.position.y) {
@@ -193,7 +232,11 @@ function foodCollidesWithSnake(food : Food) {
   return false;
 }
 
-function snakeEatsFood() : boolean {
+/** Checks if the snake's head is on the same position as any food item.
+ * If so, removes that food item from the game.
+ * @returns True if the snake ate food, false otherwise.
+ */
+function snakeEatsFood(): boolean {
   const head = snake.body[0];
   for (let i = 0; i < apples.length; i++) {
     const food = apples[i];
@@ -206,13 +249,14 @@ function snakeEatsFood() : boolean {
 }
 
 
-
-
-function drawPlayingField() {
+/**
+ * Draws the playing field grid on the canvas.
+ */
+function drawPlayingField(): void {
   ctx.fillStyle = "black";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = "gray";
+  ctx.strokeStyle = "#232323ff";
   ctx.lineWidth = 0.5;
   ctx.beginPath();
 
@@ -228,17 +272,23 @@ function drawPlayingField() {
   ctx.stroke();
 }
 
-drawPlayingField();
-drawSnake();
-
-function gameLoop() {
+/**
+ * The main game loop that updates the game state and redraws the game world.
+ */
+function gameLoop(): void {
   setTimeout(() => {
     redrawGameWorld();
-    
+
     requestAnimationFrame(gameLoop);
   }, 1000 / tickRate);
 }
+
+// initial setup of the world
+drawPlayingField();
+drawSnake();
+
+// adding first food, will be drawn as soon as game loop starts / player start moving
+addFood();
+
+// the game starts!
 gameLoop();
-
-
-
